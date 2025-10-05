@@ -4,6 +4,10 @@ import readline from "node:readline/promises";
 import { ChatGroq } from "@langchain/groq";
 import { ToolNode } from "@langchain/langgraph/prebuilt";
 import { TavilySearch } from "@langchain/tavily";
+import { MemorySaver } from "@langchain/langgraph";
+
+
+const checkpointer = new MemorySaver();
 
 
 const webSearchTool = new TavilySearch({
@@ -48,7 +52,7 @@ const workflow = new StateGraph(MessagesAnnotation)
   .addConditionalEdges("agent",shouldContinue);
 
 //compile graph
-const app = workflow.compile();
+const app = workflow.compile({checkpointer});
 
 async function main() {
   const rl = readline.createInterface({
@@ -62,7 +66,8 @@ async function main() {
     }
     //invoke graph
     const finalState = await app.invoke({
-      messages: [{ role: "user", content: userInput }],
+      messages: [{ role: "user", content: userInput }],},
+      {configurable: {thread_id: 'chat1'}
     });
     console.log("You Said: ", userInput);
     // console.log('Final state ',finalState) -> will contain all states and data
